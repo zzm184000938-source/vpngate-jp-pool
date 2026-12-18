@@ -1,0 +1,47 @@
+name: update-jp-pool
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-jp-pool
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@v4
+
+      - name: Check out upstream generator (pinned)
+        uses: actions/checkout@v4
+        with:
+          repository: erick-hj010/vpngate-auto-sub
+          ref: 22afd23295d6735fd9be7f64cd8d55418b427feb
+          path: upstream
+
+      - name: Generate Japan TCP residential pool
+        run: |
+          python3 upstream/scripts/build_clash.py \
+            --country JP --tcp-only --top-n 8 \
+            --out pool-full.yaml
+          python3 scripts/extract_proxies.py pool-full.yaml vpngate-jp.yaml
+
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add vpngate-jp.yaml
+          if git diff --cached --quiet; then
+            echo "Pool unchanged."
+          else
+            git commit -m "Update Japan residential pool"
+            git push
+          fi
