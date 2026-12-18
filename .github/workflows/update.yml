@@ -30,7 +30,7 @@ jobs:
       - name: Generate Japan TCP residential pool
         run: |
           python3 upstream/scripts/build_clash.py \
-            --country JP --tcp-only --top-n 8 \
+            --country JP --tcp-only --top-n 24 \
             --out pool-full.yaml
           python3 scripts/extract_proxies.py pool-full.yaml vpngate-jp.yaml
 
